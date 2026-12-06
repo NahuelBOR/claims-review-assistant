@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claims Review Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+</head>
+<body>
+  {% macro source(item) %}
+    {% if selected %}
+      <a href="{{ url_for('show_document', case_id=selected.id, document=item.document) }}#page={{ item.page }}">{{ document_labels[item.document] }} · pág. {{ item.page }}</a>
+    {% else %}
+      {{ document_labels[item.document] }} · pág. {{ item.page }}
+    {% endif %}
+    <blockquote>{{ item.quote }}</blockquote>
+  {% endmacro %}
+  <main>
+    <header>
+      <h1>Revisión de siniestros</h1>
+      <p>Revisá expedientes de auto y verificá los datos contra sus documentos.</p>
+    </header>
+
+    <div class="layout">
+      <aside aria-label="Expedientes">
+        <h2>Expedientes ficticios</h2>
+        <nav>
+          {% for sample in samples %}
+            <a href="{{ url_for('show_case', case_id=sample.id) }}"
+               {% if selected and sample.id == selected.id %}aria-current="page"{% endif %}>
+              {{ sample.title }} <span aria-hidden="true">→</span>
+            </a>
+          {% endfor %}
+        </nav>
+        {% if upload_enabled %}
+          <form action="{{ url_for('review_upload') }}" method="post" enctype="multipart/form-data">
+            <h2>Analizar PDFs</h2>
+            <p>Usá documentos ficticios con texto seleccionable. El texto se envía al modelo.</p>
+            <label>Parte <input name="report" type="file" accept="application/pdf,.pdf" required></label>
+            <label>Póliza (opcional) <input name="policy" type="file" accept="application/pdf,.pdf"></label>
+            <button type="submit">Analizar</button>
+          </form>
+        {% endif %}
+      </aside>
+
+      <div class="content">
+        {% if error %}
+          <p class="notice warning" role="alert">{{ error }}</p>
+        {% endif %}
+        {% if result %}
+          <article class="panel" aria-labelledby="case-title">
+            <div class="panel-header">
+              <div>
+                <p class="mode">{{ "Demo offline · extracción de ejemplo" if selected else "Extracción por modelo" }}</p>
+                <h2 id="case-title">{{ selected.title if selected else "Expediente analizado" }}</h2>
+              </div>
+              <span class="count {{ 'flagged' if result.findings else 'clear' }}">
+                {{ result.findings | length }} {{ "hallazgo" if result.findings | length == 1 else "hallazgos" }}
+              </span>
+            </div>
+            <h3>Resumen de revisión</h3>
+            {% if result.findings %}
+              <ul class="findings">
+                {% for finding in result.findings %}
+                  <li>
+                    <strong>{{ finding.message }}</strong>
+                    {% for item in finding.evidence %}<div class="source">{{ source(item) }}</div>{% endfor %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="notice">Las verificaciones implementadas no encontraron discrepancias.</p>
+            {% endif %}
+            <p class="reviewer">La decisión de cobertura queda a cargo del liquidador.</p>
+          </article>
+
+          <section class="panel" aria-labelledby="evidence-title">
+            <h2 id="evidence-title">Datos con evidencia</h2>
+            <dl class="evidence">
+              {% for item in result.observations %}
+                <div>
+                  <dt>{{ field_labels[item.field] }}</dt>
+                  <dd><strong>{{ item.value }}</strong><div class="source">{{ source(item) }}</div></dd>
+                </div>
+              {% else %}
+                <div><dt>Sin datos verificables</dt><dd>Revisá los hallazgos del expediente.</dd></div>
+              {% endfor %}
+            </dl>
+          </section>
+        {% endif %}
+      </div>
+    </div>
+  </main>
+</body>
+</html>
