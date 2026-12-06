@@ -1,0 +1,23 @@
+[
+  {
+    "id": "complete",
+    "title": "Expediente completo",
+    "report": ["Parte de siniestro de automotor", "Fecha del siniestro: 2026-09-18", "Número de póliza: DEMO-410", "Patente: AB 123 CD", "Descripción: Roce al salir de un estacionamiento."],
+    "policy": ["Póliza de automotor", "Número de póliza: DEMO-410", "Patente: AB 123 CD", "Inicio de vigencia: 2026-08-01", "Fin de vigencia: 2027-01-31"],
+    "expected": []
+  },
+  {
+    "id": "missing-policy",
+    "title": "Falta la póliza",
+    "report": ["Parte de siniestro de automotor", "Fecha del siniestro: 2026-09-20", "Número de póliza: DEMO-411", "Patente: AC 456 EF", "Descripción: Daño en el paragolpes trasero al estacionar."],
+    "policy": null,
+    "expected": ["missing_policy"]
+  },
+  {
+    "id": "plate-mismatch",
+    "title": "Patentes contradictorias",
+    "report": ["Parte de siniestro de automotor", "Fecha del siniestro: 2026-09-19", "Número de póliza: DEMO-412", "Patente: AB 123 CD", "Descripción: Colisión leve durante una maniobra."],
+    "policy": ["Póliza de automotor", "Número de póliza: DEMO-412", "Patente: AB 128 CD", "Inicio de vigencia: 2026-08-01", "Fin de vigencia: 2027-01-31"],
+    "expected": ["plate_mismatch"]
+  }
+]
