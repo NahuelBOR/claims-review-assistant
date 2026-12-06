@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Claims Review Assistant</title>
   <link rel="stylesheet" href="{{ url_for('static', path='styles.css') }}">
+  <script src="{{ url_for('static', path='review.js') }}" defer></script>
 </head>
 <body>
   {% macro source(item) %}
@@ -16,22 +17,35 @@
     <blockquote>{{ item.quote }}</blockquote>
   {% endmacro %}
   <main>
-    <header>
-      <h1>Revisión de siniestros</h1>
-      <p>Revisá expedientes de auto y verificá los datos contra sus documentos.</p>
+    <a class="skip-link" href="#review-content">Ir a la revisión</a>
+    <header class="masthead">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <div>
+        <h1>Revisión de siniestros</h1>
+        <p>Contrastá los datos de un siniestro de auto con sus documentos.</p>
+      </div>
     </header>
 
     <div class="layout">
       <aside aria-label="Expedientes">
         <h2>Expedientes ficticios</h2>
-        <nav>
+        <nav class="case-nav" aria-label="Expedientes ficticios">
           {% for sample in samples %}
             <a href="{{ url_for('show_case', case_id=sample.id) }}"
                {% if selected and sample.id == selected.id %}aria-current="page"{% endif %}>
-              {{ sample.title }} <span aria-hidden="true">→</span>
+              <span class="case-dot {{ 'case-flagged' if sample.expected else '' }}" aria-hidden="true"></span>
+              <span>{{ sample.title }}</span>
+              <span class="case-arrow" aria-hidden="true">›</span>
             </a>
           {% endfor %}
         </nav>
+        {% if result %}
+          <nav class="section-nav" aria-label="Secciones de la revisión">
+            <a href="#review-content">Resumen</a>
+            {% if selected and result.findings %}<a href="#decision-history">Historial</a>{% endif %}
+            <a href="#evidence-title">Datos con evidencia</a>
+          </nav>
+        {% endif %}
         {% if upload_enabled %}
           <form action="{{ url_for('review_upload') }}" method="post" enctype="multipart/form-data">
             <h2>Analizar PDFs</h2>
@@ -43,12 +57,12 @@
         {% endif %}
       </aside>
 
-      <div class="content">
+      <div class="content" id="review-content" tabindex="-1">
         {% if error %}
           <p class="notice warning" role="alert">{{ error }}</p>
         {% endif %}
         {% if result %}
-          <article class="panel" aria-labelledby="case-title">
+          <article class="panel review-panel" aria-labelledby="case-title">
             <div class="panel-header">
               <div>
                 <p class="mode">{{ "Demo offline · extracción de ejemplo" if selected else "Extracción por modelo" }}</p>
@@ -59,17 +73,21 @@
                   {{ result.findings | length }} {{ "hallazgo" if result.findings | length == 1 else "hallazgos" }}
                 </span>
                 {% if selected %}
-                  <a class="download-review" href="{{ url_for('download_review', case_id=selected.id) }}">Descargar revisión (PDF)</a>
+                  <a class="download-review" href="{{ url_for('download_review', case_id=selected.id) }}"><span aria-hidden="true">↓</span> Descargar revisión (PDF)</a>
                 {% endif %}
               </div>
             </div>
-            <h3>Resumen de revisión</h3>
+            <h3 class="review-heading">Resumen de revisión</h3>
             {% if result.findings %}
               <ul class="findings">
                 {% for finding in result.findings %}
                   <li>
-                    <strong>{{ finding.message }}</strong>
-                    {% for item in finding.evidence %}<div class="source">{{ source(item) }}</div>{% endfor %}
+                    <strong class="finding-title">{{ finding.message }}</strong>
+                    {% if finding.evidence %}
+                      <div class="finding-sources">
+                        {% for item in finding.evidence %}<div class="source">{{ source(item) }}</div>{% endfor %}
+                      </div>
+                    {% endif %}
                     {% if selected %}
                       {% set finding_index = loop.index0 %}
                       {% set current = latest.get(finding.code) %}
@@ -92,7 +110,7 @@
                             </select>
                           </label>
                           {% if finding.evidence %}
-                            <label>Dato a revisar
+                            <label data-source-field>Dato a revisar
                               <select name="source_index" aria-describedby="review-source-help-{{ finding_index }}">
                                 {% for item in finding.evidence %}
                                   <option value="{{ loop.index0 }}" {% if active and draft.source_index == loop.index0 %}selected{% endif %}>
@@ -101,8 +119,8 @@
                                 {% endfor %}
                               </select>
                             </label>
-                            <small id="review-source-help-{{ finding_index }}">Se usa al confirmar o corregir un dato.</small>
-                            <label>Valor corregido
+                            <small data-source-field id="review-source-help-{{ finding_index }}">Se usa al confirmar o corregir un dato.</small>
+                            <label data-correction-field>Valor corregido
                               <input type="text" name="corrected_value" maxlength="500"
                                      value="{{ draft.corrected_value if active else '' }}" placeholder="Solo si elegiste corregir">
                             </label>
