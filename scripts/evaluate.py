@@ -89,7 +89,7 @@ def field_keys(extraction: Extraction):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="Call OpenAI for each of the 20 fictional cases")
+    parser.add_argument("--live", action="store_true", help="Call OpenRouter for each of the 20 fictional cases")
     args = parser.parse_args()
     exact = matches = predicted = expected = supported = citations = 0
     for case in CASES:

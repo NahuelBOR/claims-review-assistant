@@ -44,8 +44,8 @@ def test_upload_rejects_invalid_file(monkeypatch):
 
 def test_upload_without_api_key(monkeypatch):
     monkeypatch.setenv("CLAIMS_ENABLE_UPLOADS", "1")
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     data = (SAMPLES / "complete" / "report.pdf").read_bytes()
     response = client.post("/review", files={"report": ("report.pdf", data)})
     assert response.status_code == 503
-    assert "OPENAI_API_KEY" in response.text
+    assert "OPENROUTER_API_KEY" in response.text

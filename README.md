@@ -19,7 +19,7 @@ Open [the local demo](http://127.0.0.1:8000) and switch among the complete case,
 ## Architecture
 
 1. **pypdf** reads the PDFs and keeps the original page numbers.
-2. **GPT‑5.4 mini**, through the OpenAI Responses API and Structured Outputs, proposes observations with verbatim evidence. **Pydantic** validates their shape.
+2. **Particle-1 (free)**, through OpenRouter Chat Completions with a strict JSON schema, proposes observations with verbatim evidence. **Pydantic** validates their shape.
 3. **Python** checks whether evidence appears on the cited page, normalizes dates and identifiers, and flags missing fields, conflicting values, and dates outside the recorded policy period.
 4. **FastAPI and Jinja2** render the review and its sources.
 
@@ -27,7 +27,7 @@ A correct citation proves that the text appears on the referenced page. Dates an
 
 ## Analyze your own synthetic documents
 
-Set `CLAIMS_ENABLE_UPLOADS=1` and `OPENAI_API_KEY` in the server environment, then restart it. Keep the API key in your environment or deployment secret store. The backend sends the extracted text to OpenAI, so use fictional documents. Uploads are disabled by default. Supported documents are PDFs with selectable text, up to 5 MB and 12 pages per document.
+Set `CLAIMS_ENABLE_UPLOADS=1` and `OPENROUTER_API_KEY` in the server environment, then restart it. Keep the API key in your environment or deployment secret store. The backend sends the extracted text to OpenRouter, so use fictional documents. Uploads are disabled by default. Supported documents are PDFs with selectable text, up to 5 MB and 12 pages per document.
 
 The first version covers one automotive review workflow and common Argentine car plates. The content of a real policy may require additional checks and context that are outside this prototype.
 
@@ -51,10 +51,10 @@ The 20-case check covers missing documents and fields, inconsistent identifiers,
 
 ```shell
 python -m scripts.evaluate
-# Optional, performs one paid API call per case
+# Optional, performs one free-tier API request per case
 python -m scripts.evaluate --live
 ```
 
-The live run reports precision and recall for normalized fields, evidence support, and the number of exact finding sets. This repository does not report a live score yet.
+The live run reports precision and recall for normalized fields, evidence support, and the number of exact finding sets. Free-tier requests are subject to provider availability and rate limits. The application requests the free variant explicitly and has no paid fallback.
 
 ![Review showing conflicting plates and citations to both source documents](docs/claim-review.png)
