@@ -1,0 +1,32 @@
+{
+  "observations": [
+    {
+      "field": "incident_date",
+      "document": "report",
+      "page": 1,
+      "value": "2026-09-20",
+      "quote": "Fecha del siniestro: 2026-09-20"
+    },
+    {
+      "field": "policy_number",
+      "document": "report",
+      "page": 1,
+      "value": "DEMO-411",
+      "quote": "Número de póliza: DEMO-411"
+    },
+    {
+      "field": "plate",
+      "document": "report",
+      "page": 1,
+      "value": "AC 456 EF",
+      "quote": "Patente: AC 456 EF"
+    },
+    {
+      "field": "incident_description",
+      "document": "report",
+      "page": 1,
+      "value": "Daño en el paragolpes trasero al estacionar.",
+      "quote": "Descripción: Daño en el paragolpes trasero al estacionar."
+    }
+  ]
+}
