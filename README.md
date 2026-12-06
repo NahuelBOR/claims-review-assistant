@@ -16,6 +16,12 @@ python -m uvicorn claims.app:app
 
 Open [the local demo](http://127.0.0.1:8000) and switch among the complete case, missing policy, and conflicting plates. Open a source link to inspect the corresponding PDF page. These three examples use checked-in extraction responses and run without an API key.
 
+## Human review
+
+Open **Patentes contradictorias** and choose **Registrar decisión**. You can confirm a source value, record a corrected value with a reason, or request documentation. The history preserves the original value and its PDF citation alongside the reviewed value. The original rule finding stays visible with the latest review status.
+
+This workflow runs on the three synthetic examples. SQLite saves the history for each browser in `output/reviews.sqlite3`. Set `CLAIMS_REVIEW_DB` to use a different path. The demo uses a browser cookie to keep separate histories and to reopen your decisions. Upload analysis remains stateless.
+
 ## Architecture
 
 1. **pypdf** reads the PDFs and keeps the original page numbers.
@@ -42,7 +48,7 @@ To run with Docker:
 
 ```shell
 docker build -t claims-review-assistant .
-docker run --rm -p 8000:8000 claims-review-assistant
+docker run --rm -p 8000:8000 -v claims-review-data:/app/output claims-review-assistant
 ```
 
 ## Evaluation

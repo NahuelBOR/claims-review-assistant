@@ -20,6 +20,7 @@ REQUIRED: dict[Document, tuple[Field, ...]] = {
     "policy": ("policy_number", "plate", "coverage_start", "coverage_end"),
 }
 DATE_FIELDS = {"incident_date", "coverage_start", "coverage_end"}
+CAR_PLATE_PATTERN = re.compile(r"(?:[A-Z]{3}\d{3}|[A-Z]{2}\d{3}[A-Z]{2})")
 DATE_PATTERN = r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b"
 
 
@@ -68,7 +69,7 @@ def supports(observation: Observation, pages: dict[Document, tuple[str, ...]]) -
         return False
     if observation.field in DATE_FIELDS:
         return value in {parse_date(item) for item in re.findall(DATE_PATTERN, quote)}
-    if observation.field == "plate" and not re.fullmatch(r"(?:[A-Z]{3}\d{3}|[A-Z]{2}\d{3}[A-Z]{2})", str(value)):
+    if observation.field == "plate" and not CAR_PLATE_PATTERN.fullmatch(str(value)):
         return False
     if observation.field in {"plate", "policy_number"}:
         pattern = r"[\s-]*".join(map(re.escape, str(value)))

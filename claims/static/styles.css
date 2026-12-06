@@ -49,3 +49,33 @@ button { border: 0; border-radius: .4rem; padding: .55rem; font: inherit; color:
   main { padding-top: 1.6rem; }
   .layout, .evidence { grid-template-columns: 1fr; }
 }
+.decision-status {
+  width: fit-content;
+  margin-top: .6rem;
+  padding: .15rem .55rem;
+  border-radius: 1rem;
+  background: #e2f0ee;
+  color: #064e48;
+  font-size: .85rem;
+}
+.decision-editor { margin-top: .65rem; }
+.decision-editor summary { color: var(--accent); font-weight: 650; cursor: pointer; }
+.decision-editor form { margin-top: .6rem; padding-top: .65rem; }
+.decision-editor label { display: grid; gap: .2rem; font-weight: 600; }
+.decision-editor :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: .45rem .55rem;
+  border: 1px solid #9db5ba;
+  border-radius: .35rem;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+.decision-editor small, .decision-heading time { color: var(--muted); font-size: .85rem; }
+.decision-editor button { justify-self: start; padding-inline: .9rem; }
+.decision-history { list-style: none; display: grid; gap: .65rem; margin: .75rem 0 0; padding: 0; }
+.decision-history li { border: 1px solid var(--line); border-radius: .4rem; padding: .75rem; overflow-wrap: anywhere; }
+.decision-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .75rem; justify-content: space-between; }
+.decision-values { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin: .45rem 0; }
+.decision-reason { margin-top: .5rem; white-space: pre-wrap; }

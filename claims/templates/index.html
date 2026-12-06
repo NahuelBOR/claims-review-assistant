@@ -65,6 +65,51 @@
                   <li>
                     <strong>{{ finding.message }}</strong>
                     {% for item in finding.evidence %}<div class="source">{{ source(item) }}</div>{% endfor %}
+                    {% if selected %}
+                      {% set finding_index = loop.index0 %}
+                      {% set current = latest.get(finding.code) %}
+                      {% set active = draft and draft.index == finding_index %}
+                      {% if current %}
+                        <p class="decision-status">{{ action_labels[current.action] }}</p>
+                      {% endif %}
+                      <details class="decision-editor" {% if active %}open{% endif %}>
+                        <summary>Registrar decisión</summary>
+                        <form method="post" action="{{ url_for('save_decision', case_id=selected.id, finding_index=finding_index) }}">
+                          <input type="hidden" name="csrf" value="{{ csrf }}">
+                          <input type="hidden" name="submission_id" value="{{ submission_ids[finding_index] }}">
+                          <label>Acción
+                            <select name="action">
+                              {% if finding.evidence %}
+                                <option value="confirm" {% if active and draft.action == 'confirm' %}selected{% endif %}>Confirmar dato</option>
+                                <option value="correct" {% if active and draft.action == 'correct' %}selected{% endif %}>Corregir dato</option>
+                              {% endif %}
+                              <option value="request_documents" {% if active and draft.action == 'request_documents' %}selected{% endif %}>Pedir documentación</option>
+                            </select>
+                          </label>
+                          {% if finding.evidence %}
+                            <label>Dato a revisar
+                              <select name="source_index" aria-describedby="review-source-help-{{ finding_index }}">
+                                {% for item in finding.evidence %}
+                                  <option value="{{ loop.index0 }}" {% if active and draft.source_index == loop.index0 %}selected{% endif %}>
+                                    {{ document_labels[item.document] }} · {{ field_labels[item.field] }} · {{ item.value }}
+                                  </option>
+                                {% endfor %}
+                              </select>
+                            </label>
+                            <small id="review-source-help-{{ finding_index }}">Se usa al confirmar o corregir un dato.</small>
+                            <label>Valor corregido
+                              <input type="text" name="corrected_value" maxlength="500"
+                                     value="{{ draft.corrected_value if active else '' }}" placeholder="Solo si elegiste corregir">
+                            </label>
+                          {% endif %}
+                          <label>Motivo
+                            <textarea name="reason" required maxlength="600" rows="2"
+                                      placeholder="Indicá qué confirmaste, corregiste o necesitás pedir.">{{ draft.reason if active else '' }}</textarea>
+                          </label>
+                          <button type="submit">Guardar decisión</button>
+                        </form>
+                      </details>
+                    {% endif %}
                   </li>
                 {% endfor %}
               </ul>
@@ -73,6 +118,38 @@
             {% endif %}
             <p class="reviewer">La decisión de cobertura queda a cargo del liquidador.</p>
           </article>
+
+          {% if selected and result.findings %}
+            <section class="panel" id="decision-history" aria-labelledby="history-title">
+              <h2 id="history-title">Historial de revisión</h2>
+              {% if decisions and request.query_params.get('saved') == '1' %}
+                <p class="notice" role="status">Decisión guardada.</p>
+              {% endif %}
+              {% if decisions %}
+                <ol class="decision-history">
+                  {% for decision in decisions %}
+                    <li>
+                      <div class="decision-heading">
+                        <strong>{{ action_labels[decision.action] }}</strong>
+                        <time datetime="{{ decision.created_at }}">{{ decision.created_at | replace('T', ' ') | replace('Z', ' UTC') }}</time>
+                      </div>
+                      <p>{{ decision.finding_message }}</p>
+                      {% if decision.observation %}
+                        <dl class="decision-values">
+                          <div><dt>Valor extraído</dt><dd>{{ decision.observation.value }}</dd></div>
+                          <div><dt>Valor revisado</dt><dd>{{ decision.reviewed_value }}</dd></div>
+                        </dl>
+                        <div class="source">{{ source(decision.observation) }}</div>
+                      {% endif %}
+                      <p class="decision-reason">{{ decision.reason }}</p>
+                    </li>
+                  {% endfor %}
+                </ol>
+              {% else %}
+                <p class="reviewer">Todavía no hay decisiones registradas.</p>
+              {% endif %}
+            </section>
+          {% endif %}
 
           <section class="panel" aria-labelledby="evidence-title">
             <h2 id="evidence-title">Datos con evidencia</h2>
