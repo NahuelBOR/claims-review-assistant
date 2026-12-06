@@ -53,8 +53,12 @@ The 20-case check covers missing documents and fields, inconsistent identifiers,
 python -m scripts.evaluate
 # Optional, performs one free-tier API request per case
 python -m scripts.evaluate --live
+# Optional, retry a single case
+python -m scripts.evaluate --live --case two-discrepancies
 ```
 
-The live run reports precision and recall for normalized fields, evidence support, and the number of exact finding sets. Free-tier requests are subject to provider availability and rate limits. The application requests the free variant explicitly and has no paid fallback.
+The live run reports precision and recall for normalized fields, evidence support, and the number of exact finding sets.
+
+On December 6, 2026, Particle 1 matched 18 of 19 completed synthetic finding sets. In the missing-policy case, the evidence check rejected an observation for the policy number in the claim report. OpenRouter returned HTTP 429 for the twentieth scenario, so the full live run was incomplete. Free-tier requests are subject to provider availability and rate limits. The application requests the free variant explicitly and has no paid fallback.
 
 ![Review showing conflicting plates and citations to both source documents](docs/claim-review.png)

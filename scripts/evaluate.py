@@ -90,15 +90,23 @@ def field_keys(extraction: Extraction):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Call OpenRouter for each of the 20 fictional cases")
+    parser.add_argument("--case", choices=[case.name for case in CASES], help="Evaluate one scenario")
     args = parser.parse_args()
+    cases = [case for case in CASES if args.case is None or case.name == args.case]
+    completed = 0
+    interrupted = False
     exact = matches = predicted = expected = supported = citations = 0
-    for case in CASES:
+    for index, case in enumerate(cases, start=1):
+        if args.live:
+            print(f"[{index}/{len(cases)}] {case.name}", flush=True)
         pages, reference = build_case(case)
         try:
             extracted = extract_live(pages) if args.live else reference
         except ExtractionError as exc:
             print(f"Evaluation stopped at {case.name}: {exc}")
-            return 2
+            interrupted = True
+            break
+        completed += 1
         findings = {item.code for item in review(pages, extracted).findings}
         if findings == set(case.expected):
             exact += 1
@@ -111,7 +119,7 @@ def main() -> int:
             expected += len(reference_keys)
             supported += sum(supports(item, pages) for item in extracted.observations)
             citations += len(extracted.observations)
-    print(f"Finding sets matched: {exact}/{len(CASES)}")
+    print(f"Finding sets matched: {exact}/{completed} completed ({len(cases)} selected)")
     if args.live:
         print(f"Model: {MODEL}")
         print(f"Field precision: {matches}/{predicted}")
@@ -119,7 +127,7 @@ def main() -> int:
         print(f"Supported citations: {supported}/{citations}")
     else:
         print("Offline rule check using reference observations. No model calls.")
-    return int(exact != len(CASES))
+    return 2 if interrupted else int(exact != len(cases))
 
 
 if __name__ == "__main__":
