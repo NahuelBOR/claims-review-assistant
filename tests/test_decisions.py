@@ -89,3 +89,48 @@ def test_random_session_cannot_write_to_another_history(reviewer):
         form_data(other_browser)
         assert save(other_browser, data).status_code == 403
     assert "No autorizado." not in reviewer.get(CONFLICT).text
+
+
+
+def report_text(response):
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    reader = PdfReader(BytesIO(response.content))
+    return "\n".join(page.extract_text() for page in reader.pages)
+
+
+def test_download_preserves_values_and_is_private_to_the_browser(reviewer):
+    payload = {
+        **form_data(reviewer), "action": "correct", "source_index": 0,
+        "corrected_value": "AB 128 CD", "reason": "Verifiqué el parte <ficticio> & la póliza.",
+    }
+    assert save(reviewer, payload).status_code == 303
+    response = reviewer.get(CONFLICT + "/review.pdf")
+    text = report_text(response)
+    assert response.headers["content-disposition"] == 'attachment; filename="revision-plate-mismatch.pdf"'
+    assert response.headers["cache-control"] == "private, no-store"
+    assert "Valor extraído: AB 123 CD" in text
+    assert "Valor revisado: AB 128 CD" in text
+    assert "Parte, pág. 1: Patente: AB 123 CD" in text
+    assert "Verifiqué el parte <ficticio> & la póliza." in text
+    assert "Sin pendientes de revisión." in text
+    with TestClient(app) as other_browser:
+        anonymous_text = report_text(other_browser.get(CONFLICT + "/review.pdf"))
+        assert "Verifiqué el parte" not in anonymous_text
+        assert "Pendiente de revisión" in anonymous_text
+
+
+def test_document_request_stays_pending_in_export(reviewer):
+    payload = {
+        **form_data(reviewer, MISSING_POLICY), "action": "request_documents",
+        "reason": "Adjuntar copia de la póliza.",
+    }
+    assert save(reviewer, payload, MISSING_POLICY).status_code == 303
+    text = report_text(reviewer.get(MISSING_POLICY + "/review.pdf"))
+    assert "Pendientes: 1" in text
+    assert "Pedido registrado: Adjuntar copia de la póliza." in text
+    assert reviewer.get("/cases/unknown/review.pdf").status_code == 404

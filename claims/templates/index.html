@@ -54,9 +54,14 @@
                 <p class="mode">{{ "Demo offline · extracción de ejemplo" if selected else "Extracción por modelo" }}</p>
                 <h2 id="case-title">{{ selected.title if selected else "Expediente analizado" }}</h2>
               </div>
-              <span class="count {{ 'flagged' if result.findings else 'clear' }}">
-                {{ result.findings | length }} {{ "hallazgo" if result.findings | length == 1 else "hallazgos" }}
-              </span>
+              <div class="panel-actions">
+                <span class="count {{ 'flagged' if result.findings else 'clear' }}">
+                  {{ result.findings | length }} {{ "hallazgo" if result.findings | length == 1 else "hallazgos" }}
+                </span>
+                {% if selected %}
+                  <a class="download-review" href="{{ url_for('download_review', case_id=selected.id) }}">Descargar revisión (PDF)</a>
+                {% endif %}
+              </div>
             </div>
             <h3>Resumen de revisión</h3>
             {% if result.findings %}

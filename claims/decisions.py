@@ -106,3 +106,10 @@ def record(
                 reviewed_value, reason, submission_id,
             ),
         )
+
+
+def latest_by_finding(decisions: list[Decision]) -> dict[str, Decision]:
+    latest: dict[str, Decision] = {}
+    for decision in decisions:
+        latest.setdefault(decision.finding_code, decision)
+    return latest

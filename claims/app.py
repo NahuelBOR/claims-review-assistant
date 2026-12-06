@@ -5,13 +5,14 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from claims.decisions import ACTION_LABELS, Action, history, record
+from claims.decisions import ACTION_LABELS, Action, history, latest_by_finding, record
 from claims.documents import MAX_BYTES, DocumentError, read_pages
 from claims.extractors import ExtractionError, extract_live
+from claims.pdf_report import render_review_pdf
 from claims.review import CAR_PLATE_PATTERN, DOCUMENT_LABELS, FIELD_LABELS, Review, key_for, review
 from claims.samples import SAMPLES, list_samples, review_sample
 from claims.schema import Document
@@ -46,9 +47,6 @@ def render(
     existing_browser = browser_id(request)
     session = (existing_browser or secrets.token_hex(16)) if selected else None
     decisions = history(existing_browser, selected) if existing_browser and selected and result and result.findings else []
-    latest = {}
-    for decision in decisions:
-        latest.setdefault(decision.finding_code, decision)
     response = templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -63,7 +61,7 @@ def render(
             "document_labels": DOCUMENT_LABELS,
             "action_labels": ACTION_LABELS,
             "decisions": decisions,
-            "latest": latest,
+            "latest": latest_by_finding(decisions),
             "csrf": session,
             "submission_ids": [secrets.token_hex(16) for _ in result.findings] if session and result else [],
         },
@@ -151,6 +149,24 @@ def save_decision(
     )
     target = request.url_for("show_case", case_id=case_id).include_query_params(saved="1")
     return RedirectResponse(f"{target}#decision-history", status_code=303)
+
+
+@app.get("/cases/{case_id}/review.pdf")
+def download_review(case_id: str, request: Request) -> Response:
+    sample = samples.get(case_id)
+    if sample is None:
+        raise HTTPException(404, "Expediente no disponible")
+    session = browser_id(request)
+    result = review_sample(sample)
+    decisions = history(session, case_id) if session and result.findings else []
+    return Response(
+        content=render_review_pdf(sample.title, result, decisions),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="revision-{case_id}.pdf"',
+            "Cache-Control": "private, no-store",
+        },
+    )
 
 
 @app.get("/cases/{case_id}/documents/{document}")
